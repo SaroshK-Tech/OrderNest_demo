@@ -1,0 +1,423 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid container-xxl mt-3 h-100">
+  <div class="row g-3 h-100">
+
+    <!-- COLUMN 1 : PRODUCT GRID -->
+    <div class="col-lg-6">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body d-flex flex-column">
+
+          <!-- Search -->
+          <input type="text" id="searchInput" class="form-control mb-3" placeholder="Search items...">
+
+          <!-- Categories -->
+          <div class="d-flex gap-2 overflow-auto mb-3">
+            <div class="card text-center category-card flex-shrink-0" style="width:80px;border-radius:20px;cursor:pointer" data-category="all">
+              <div class="card-body p-2 d-flex flex-column align-items-center justify-content-center">
+                <h2><span class="material-symbols-outlined">apps</span></h2>
+                <small>ALL</small> 
+              </div>
+            </div>
+            {% for c in categories %}
+            <div class="card text-center category-card flex-shrink-0" style="width:80px;border-radius:20px;cursor:pointer" data-category="{{ c.name|lower }}">
+              <div class="card-body p-2 d-flex flex-column align-items-center justify-content-center">
+                <img src="data:image/png;base64,{{ c.cat_img }}" style="height:50px">
+                <small>{{ c.name }}</small>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- Products Grid -->
+          <div class="row g-3 overflow-auto" id="productGrid">
+            {% for p in products %}
+            <div class="col-sm-3 product-item" data-category="{{ p.category.name|lower }}" data-name="{{ p.name|lower }}-{{ p.category.name|lower }}" data-id="{{ p.id }}">
+              <div class="card product-card" style="border-radius:20px; height:200px">
+                <div class="card-body text-center d-flex flex-column">  
+                  <img src="data:image/png;base64,{{ p.pro_img }}" class="img-fluid mb-2" style="max-height:80px">
+                  <h6 class="mb-1">{{ p.name }}</h6>
+                  <kk hidden>{{ p.name }} - {{ p.category.name }}</kk>
+                  <small class="text-muted">Rs {{ p.price }}</small>
+                  <button class="btn btn-sm btn-primary mt-auto" onclick="addItem({{ p.id }})">Add</button>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUMN 2 : ORDER SELECT -->
+    <div class="col-lg-3">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body d-flex flex-column">
+
+          <!-- Order Type Tabs -->
+          <ul class="nav nav-tabs mb-2">
+            <li class="nav-item">
+              <button class="nav-link {% if active_tab == 'dinein' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#dinein">Dine-In</button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link {% if active_tab == 'takeaway' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#takeaway">Takeaway</button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link {% if active_tab == 'delivery' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#delivery">Delivery</button>
+            </li>
+          </ul>
+
+          <div class="tab-content overflow-auto" style="max-height:80vh;">
+            <!-- Dine-In -->
+            <div class="tab-pane fade {% if active_tab == 'dinein' %}show active{% endif %}" id="dinein">
+              <p>Available Tables</p>
+<div class="row row-cols-2 g-2" id="tables-available">
+    {% for t in tablesAvailable %}
+    <div class="col">
+        <a href="{% url 'POS:TableDine' t.id %}" class="btn btn-primary w-100" id="table-{{ t.id }}">
+            {{ t.number }}
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+<p class="mt-3">Occupied Tables</p>
+<div class="row row-cols-2 g-2" id="tables-occupied">
+    {% for t in tablesNotAvailable %}
+    <div class="col">
+        <a href="{% url 'POS:TableDine' t.id %}" class="btn btn-danger w-100" id="table-{{ t.id }}">
+            {{ t.number }}
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+
+            </div>
+
+            <!-- Takeaway -->
+<div class="tab-pane fade {% if active_tab == 'takeaway' %}show active{% endif %}" id="takeaway">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h6>Active Takeaway Orders</h6><br>
+    {% if outlet.id %}
+    <a href="{% url 'POS:new_takeaway_order' outlet.id %}" class="btn btn-outline-primary">
+        Takeaway
+    </a>
+    {% else %}
+    <button class="btn btn-outline-secondary" disabled>
+        Takeaway (No Outlet)
+    </button>
+    {% endif %}
+  </div>
+  <div id="takeaway-orders" class="list-group overflow-auto" style="max-height:400px;">
+    {% for o in active_takeaway_orders %}
+    <a href="{% url 'POS:open_order' o.id %}" class="list-group-item list-group-item-action">
+        #{{ o.id }} | {{ o.created_at|date:"H:i" }} | {{ o.status }}
+    </a>
+    {% empty %}
+    <p class="text-muted">No active takeaway orders</p>
+    {% endfor %}
+  </div>
+</div>
+
+            <!-- Delivery -->
+<div class="tab-pane fade {% if active_tab == 'delivery' %}show active{% endif %}" id="delivery">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h6>Active Delivery Orders</h6>
+    {% if outlet.id %}
+    <a href="{% url 'POS:new_delivery_order' outlet.id %}" class="btn btn-outline-primary">
+        Delivery
+    </a>
+    {% else %}
+    <button class="btn btn-outline-secondary" disabled>
+        Delivery (No Outlet)
+    </button>
+    {% endif %}
+  </div>
+  <div id="delivery-orders" class="list-group overflow-auto" style="max-height:400px;">
+    {% for o in active_delivery_orders %}
+    <a href="{% url 'POS:open_order' o.id %}" class="list-group-item list-group-item-action">
+        #{{ o.id }} | {{ o.customer_name }} | {{ o.created_at|date:"H:i" }} | {{ o.status }}
+    </a>
+    {% empty %}
+    <p class="text-muted">No active delivery orders</p>
+    {% endfor %}
+  </div>
+</div>
+
+
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUMN 3 : CART / RECEIPT -->
+    <div class="col-lg-3">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body d-flex flex-column">
+
+          <h5>Order</h5>
+          <hr>
+          <div class="flex-grow-1 overflow-auto" id="receiptContainer" style="min-height:150px;">
+            <p class="text-muted">No active order</p>
+          </div>
+          <hr>
+          <button class="btn btn-danger w-100 mb-2" onclick="saveAndAction({{ order.id }}, 'HOLD')">Hold</button>
+          <button class="btn btn-primary w-100 mb-2" onclick="saveAndAction({{ order.id }}, 'TICKET')">Generate Ticket</button>
+          <button class="btn btn-success w-100" onclick="saveAndAction({{ order.id }}, 'COMPLETE')">Complete</button>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- FILTER / CATEGORY -->
+<!-- ============================= -->
+<!-- 1️⃣ CART MANAGEMENT -->
+<!-- ============================= -->
+<script>
+let cart = {};
+
+{% if orderItems %}
+const items = JSON.parse('{{ orderItems|escapejs }}');
+items.forEach(item => {
+    cart[item.id] = {
+        name: item.name,
+        price: item.price,
+        qty: item.qty,
+        note: item.note
+    };
+});
+renderCart();  // <-- add this
+{% endif %} 
+
+console.log("Initial cart:", cart);
+
+function addItem(id) {
+    const productElement = $(`.product-item[data-id="${id}"]`);
+    const name = productElement.find('kk').text();
+    const price = parseFloat(productElement.find('.text-muted').text().replace('Rs', ''));
+
+    if(cart[id]) cart[id].qty += 1;
+    else cart[id] = { name, price, qty: 1, note: "" };
+
+    renderCart();
+}
+
+function updateQty(id, delta) {
+    if(cart[id]) {
+        cart[id].qty += delta;
+        if(cart[id].qty <= 0) delete cart[id];
+        renderCart();
+    }
+}
+
+function updateNote(id, text) {
+    if(cart[id]) cart[id].note = text;
+}
+
+function renderCart() {
+    const container = $('#receiptContainer');
+    container.empty();
+
+    if(Object.keys(cart).length === 0) {
+        container.html('<p class="text-muted">No active order</p>');
+        return;
+    }
+
+    let total = 0;
+    Object.keys(cart).forEach(id => {
+        const item = cart[id];
+        const subtotal = item.qty * item.price;
+        total += subtotal;
+
+        container.append(`
+            <div class="cart-item mb-3 border-bottom pb-2">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>${item.name}</strong><br>
+                        <small class="text-muted">Rs ${item.price} x ${item.qty}</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <button class="btn btn-sm btn-outline-secondary" onclick="updateQty(${id}, -1)">-</button>
+                        <span class="fw-bold">${item.qty}</span>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="updateQty(${id}, 1)">+</button>
+                    </div>
+                </div>
+                <input type="text" class="form-control form-control-sm mt-1"
+                       placeholder="Add note..." value="${item.note}"
+                       oninput="updateNote(${id}, this.value)">
+            </div>
+        `);
+    });
+
+    container.append(`
+        <div class="d-flex justify-content-between mt-3">
+            <strong>Total:</strong>
+            <strong>Rs ${total.toFixed(2)}</strong>
+        </div>
+    `);
+}
+</script>
+
+
+<!-- ============================= -->
+<!-- 2️⃣ ORDER ACTIONS -->
+<!-- ============================= -->
+<script>
+function saveAndAction(order_id, action){
+    fetch("{% url 'POS:order_action' %}", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: JSON.stringify({
+            order_id: order_id,
+            cart: cart,
+            action: action
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(!data.success){
+            alert(data.error || "Action failed");
+            return;
+        }
+
+        switch(action){
+            case "HOLD":
+                alert("Order saved on hold");
+                break;
+
+            case "TICKET":
+                alert("Kitchen ticket generated");
+                break;
+
+            case "COMPLETE":
+                alert("Order completed");
+                if(data.redirect) window.location.href = data.redirect;
+                else window.location.href = "{% url 'POS:pos_entry' %}";
+                break;
+        }
+    })
+    .catch(err => console.error("Order action failed:", err));
+}
+
+// Shortcut functions (optional)
+function holdOrder(order_id){ saveAndAction(order_id, "HOLD"); }
+function generateTicket(order_id){ saveAndAction(order_id, "TICKET"); }
+function completeOrder(order_id){ saveAndAction(order_id, "COMPLETE"); }
+</script>
+
+
+<!-- ============================= -->
+<!-- 3️⃣ PRODUCT SEARCH & CATEGORY FILTER -->
+<!-- ============================= -->
+<script>
+$(document).ready(function() {
+    let selectedCategory = 'all';
+
+    function runFilters() {
+        const searchText = $('#searchInput').val().toLowerCase().trim();
+
+        $('.product-item').each(function() {
+            const itemCategory = $(this).data('category').toString().toLowerCase();
+            const itemName = $(this).data('name').toString().toLowerCase();
+            const matchesCategory = (selectedCategory === 'all' || itemCategory === selectedCategory);
+            const matchesSearch = itemName.includes(searchText);
+            $(this).toggle(matchesCategory && matchesSearch);
+        });
+    }
+
+    $('#searchInput').on('input', runFilters);
+
+    $('.category-card').on('click', function() {
+        selectedCategory = $(this).data('category').toString().toLowerCase();
+        $('.category-card').removeClass('border-primary shadow');
+        $(this).addClass('border-primary shadow');
+        runFilters();
+    });
+});
+</script>
+
+
+<!-- ============================= -->
+<!-- 4️⃣ WEBSOCKET REALTIME UPDATES -->
+<!-- ============================= -->
+<script>
+const outletId = "{{ outlet.id }}";
+let ws;
+
+function connectWebSocket() {
+    ws = new WebSocket(`ws://${window.location.host}/ws/pos/${outletId}/`);
+
+    ws.onopen = () => console.log("WebSocket connected for POS outlet", outletId);
+
+    ws.onmessage = (e) => {
+        const data = JSON.parse(e.data);
+
+        // ====== Table Updates ======
+        if(data.category === "table"){
+            const tableEl = document.querySelector(`#table-${data.table_id}`);
+            if(!tableEl) return;
+
+            const availableContainer = document.getElementById("tables-available");
+            const occupiedContainer = document.getElementById("tables-occupied");
+
+            if(data.is_occupied){
+                tableEl.classList.remove("btn-primary");
+                tableEl.classList.add("btn-danger");
+                occupiedContainer.appendChild(tableEl);
+            } else {
+                tableEl.classList.remove("btn-danger");
+                tableEl.classList.add("btn-primary");
+                availableContainer.appendChild(tableEl);
+            }
+        }
+
+        // ====== Active Orders Updates ======
+        if(data.category === "active_orders"){
+            const takeawayList = document.querySelector("#takeaway-orders");
+            const deliveryList = document.querySelector("#delivery-orders");
+
+            if(takeawayList){
+                takeawayList.innerHTML = data.takeaway_orders?.length
+                    ? data.takeaway_orders.map(o => `<script>
+const OPEN_ORDER_URL = "{% url 'POS:open_order' 0 %}".replace("/0/", "/");
+#${o.id} | ${o.customer_name} | ${o.created_at} | ${o.status}</a>`).join('')
+                    : '<p class="text-muted">No active takeaway orders</p>';
+            }
+
+            if(deliveryList){
+                deliveryList.innerHTML = data.delivery_orders?.length
+                    ? data.delivery_orders.map(o => `<a href="/pos/order/${o.id}/" class="list-group-item list-group-item-action">#${o.id} | ${o.customer_name} | ${o.created_at} | ${o.status}</a>`).join('')
+                    : '<p class="text-muted">No active delivery orders</p>';
+            }
+        }
+    };
+
+    ws.onclose = (e) => {
+        console.log("WebSocket closed. Reconnecting in 3s...", e.reason);
+        setTimeout(connectWebSocket, 3000);
+    };
+
+    ws.onerror = (err) => {
+        console.error("WebSocket error:", err);
+        ws.close();
+    };
+}
+
+// Initialize WebSocket
+connectWebSocket();
+</script>
+
+
+{% endblock %}

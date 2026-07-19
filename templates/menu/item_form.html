@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+
+<form method="post">
+  {% csrf_token %}
+
+  <select name="category" class="form-control mb-3" required>
+    {% for c in categories %}
+      <option value="{{ c.id }}"
+        {% if item.category.id == c.id %}selected{% endif %}>
+        {{ c.name }}
+      </option>
+    {% endfor %}
+  </select>
+
+  <input class="form-control mb-3"
+         name="name" placeholder="Item name"
+         value="{{ item.name|default:'' }}">
+
+  <input class="form-control mb-3"
+         name="price" type="number" step="0.01"
+         value="{{ item.price|default:'' }}">
+
+  <textarea class="form-control mb-3"
+            name="image_base64"
+            placeholder="Base64 image">{{ item.image_base64|default:'' }}</textarea>
+
+  <button class="btn btn-success">Save</button>
+</form>
+
+
+
+{% endblock %}
+

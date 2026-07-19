@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+
+<h3>Business Settings</h3>
+
+<form method="POST" enctype="multipart/form-data">
+{% csrf_token %}
+
+<div class="row g-3 align-items-start">
+    <input type="hidden" value="restSave" name="post_type" id="post_type">
+
+    <!-- Logo -->
+    <div class="col-md-3 text-center">
+        <img id="logoPreview"
+             src="{% if restaurant.logo %}data:image/png;base64,{{ restaurant.logo }}{% else %}{% static 'img/default_logo.png' %}{% endif %}"
+             class="rounded-circle img-thumbnail"
+             style="width:90px;height:90px;object-fit:cover;">
+        {% if user.role in 'SUPER_ADMIN OWNER' %}
+<input type="file"
+       class="form-control form-control-sm mt-2"
+       name="logo"
+       accept="image/*"
+       onchange="previewLogo(event)">
+{% endif %}
+    </div>
+
+    <!-- Info -->
+    <div class="col-md-9">
+        <div class="row g-2">
+
+            <div class="col-md-8">
+                <label class="form-label">Restaurant Name</label>
+                <input class="form-control form-control-sm"
+                       name="name"
+                       value="{{ restaurant.name }}"
+                       required {% if user.role not in 'SUPER_ADMIN OWNER' %}readonly{% endif %}>
+            </div>
+
+            <div class="col-md-8">
+                <label class="form-label">Code</label>
+                <input class="form-control form-control-sm"
+                       name="code"
+                       value="{{ restaurant.code }}"
+                       {% if user.role != 'SUPER_ADMIN' %}readonly{% endif %}>
+            </div>
+
+
+        </div> 
+    </div>
+</div>
+
+<div class="mt-3 text-end">
+    <button class="btn btn-primary btn-sm" >Save Changes</button>
+</div>
+
+</form>
+<table class="table table-sm table-bordered mt-3">
+    <thead class="table-light text-center">
+        <tr>
+            <th>Plan</th>
+            <th>Status</th>
+            <th>Billing</th>
+            <th>Price</th>
+            <th>End Date</th>
+            <th>Outlet Limit</th>
+            <th>Max Users</th>
+        </tr>
+    </thead>
+    <tbody class="text-center">
+    {% if subscription %}
+        <tr>
+            <td>{{ subscription.plan.name }}</td>
+            <td>
+                <span class="badge bg-{% if subscription.status == 'active' %}success{% else %}danger{% endif %}">
+                    {{ subscription.status|title }}
+                </span>
+            </td>
+            <td>{{ subscription.billing_cycle|title }}</td>
+            <td>
+                {% if subscription.billing_cycle == "monthly" %}
+                    {{ subscription.plan.price_monthly }}
+                {% else %}
+                    {{ subscription.plan.price_yearly }}
+                {% endif %}
+            </td>
+            <td>{{ subscription.end_date }}</td>
+            <td>{{ subscription.plan.max_outlets }}</td>
+            <td>{{ subscription.plan.max_users }}</td>
+        </tr>
+    {% else %}
+        <tr>
+            <td colspan="7" class="text-danger">No active subscription</td>
+        </tr>
+    {% endif %}
+    </tbody>
+</table>
+{% if outlets %}
+  <div class="py-2">
+    {% for outlet in outlets %}
+      {% if user.role in 'SUPER_ADMIN OWNER ADMIN' %}
+        <a class="btn btn-success btn-sm mb-1"
+           href="{% url 'outlets:outlet' outlet.id %}">
+            <span class="material-symbols-outlined">store</span>
+            {{ outlet.name }}
+        </a>
+      {% else %}
+        <span class="badge bg-secondary">{{ outlet.name }}</span>
+      {% endif %}
+    {% endfor %}
+  </div>
+{% else %}
+  <span class="text-muted">No outlets</span>
+{% endif %}
+    {% if user.role in 'SUPER_ADMIN OWNER' %}
+        {% if subscription and outlets|length >= subscription.plan.max_outlets %}
+        <button class="btn btn-secondary btn-sm col-12" disabled>
+            Outlet limit reached
+        </button>
+        {% else %}
+            <button
+                type="button"
+                class="btn btn-outline-primary btn-sm col-12 addTableBtn"
+                data-bs-toggle="modal"
+                data-bs-target="#tableModal"
+                data-rest_id="{{ restaurant.id }}"
+            >
+                Add Outlet <span class="material-symbols-outlined">store</span>
+            </button>
+        
+        {% endif %}
+{% endif %}
+
+
+<!--modal starts here-->
+<div class="modal fade" id="tableModal" tabindex="-1">
+  <div class="modal-dialog w-75 modal-dialog-centered">
+    <div class="modal-content">
+
+      <form method="post" action="">
+        {% csrf_token %}
+        <input type="hidden" value="outlet" name="post_type" id="post_type">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalTitle">Add Branch/Outlet</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        
+
+        <div class="modal-body">
+        <div class="row">
+            <div class="col-6">
+                <div class="mb-2">
+                <input type="hidden" name="rest_id" id="rest_id">
+                    <label class="form-label">Branch / Outlet Name</label>
+                    <input type="text" class="form-control" id="out_name" name="out_name" required>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label">Code</label>
+                    <input type="text" class="form-control" id="out_code" name="out_code" required>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label">Phone Number</label>
+                    <input type="text" class="form-control" id="out_phone" name="out_phone">
+                </div>
+            </div>
+
+
+            <div class="col-6">
+                    <div class="mb-2">
+                    <label class="form-label">Email</label>
+                    <input type="text" class="form-control" id="out_email" name="out_email">
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label">Time Zone</label>
+                    <input type="text" class="form-control" id="out_timeZone" name="out_timeZone">
+                </div>
+
+            <div class="mb-2">
+                    <label class="form-label">Address</label>
+                    <textarea class="form-control" id="out_address" name="out_address"></textarea>
+                </div>
+                
+
+                
+            
+            </div>
+        </div>
+          
+
+          
+
+        </div>
+
+        <div class="modal-footer">
+        
+           
+          <button type="submit" class="btn btn-success w-100">Save</button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+</div>
+
+
+
+<!--modal ends here-->
+
+
+<!-- modal script -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    const title = document.getElementById("modalTitle");
+    const rest_id = document.getElementById("rest_id");
+    const name = document.getElementById("out_name");
+    const code = document.getElementById("out_code");
+    const address = document.getElementById("out_address");
+    const phone = document.getElementById("out_phone");
+    const email = document.getElementById("out_email");
+    const timezone = document.getElementById("out_timeZone"); // your input id is "out_timeZone"
+
+    document.querySelectorAll(".addTableBtn").forEach(btn => {
+        btn.addEventListener("click", function() {
+            title.innerText = "Add Branch/Outlet";
+            rest_id.value = this.dataset.rest_id;
+            name.value = "";
+            code.value = "";
+            address.value = "";
+            phone.value = "";
+            email.value = "";
+            timezone.value = "";
+        });
+    });
+
+});
+
+
+</script>
+
+<!-- modal scripts endsd-->
+
+
+<script>
+function previewLogo(e){
+    const r = new FileReader();
+    r.onload = () => document.getElementById("logoPreview").src = r.result;
+    r.readAsDataURL(e.target.files[0]);
+}
+</script>
+
+
+
+
+{% endblock %}

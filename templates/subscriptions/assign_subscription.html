@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Assign Subscription to Restaurant</h3>
+
+<form method="POST">
+    {% csrf_token %}
+    <div class="mb-3">
+        <label>Restaurant</label>
+        <select name="restaurant" class="form-select" required>
+            {% for r in restaurants %}
+                <option value="{{ r.id }}">{{ r.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label>Plan</label>
+        <select name="plan" class="form-select" required>
+            {% for p in plans %}
+                <option value="{{ p.id }}">{{ p.name }} - {{ p.price_monthly }} PKR/month</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label>Billing Cycle</label>
+        <select name="billing_cycle" class="form-select" required>
+            {% for code, label in billing_cycles %}
+                <option value="{{ code }}">{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label>Payment Amount</label>
+        <input type="number" name="amount" class="form-control" required>
+    </div>
+
+    <div class="mb-3">
+        <label>Payment Method</label>
+        <select name="payment_method" class="form-select" required>
+            {% for code, label in payment_methods %}
+                <option value="{{ code }}">{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label>Reference / Transaction ID</label>
+        <input type="text" name="reference" class="form-control">
+    </div>
+
+    <button type="submit" class="btn btn-success">Assign Subscription</button>
+</form>
+{% endblock %}

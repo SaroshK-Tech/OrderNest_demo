@@ -1,0 +1,21 @@
+{% extends "pos/base_pos.html" %}
+{% block pos_content %}
+
+<h4>{% if delivery %}Delivery{% else %}Takeaway{% endif %} Orders</h4>
+
+<a href="{% if delivery %}{% url 'pos:delivery_new' %}{% else %}{% url 'pos:takeaway_new' %}{% endif %}"
+   class="btn btn-primary mb-3">
+  New Order
+</a>
+
+<ul class="list-group">
+  {% for o in orders %}
+    <li class="list-group-item">
+      <a href="{% url delivery|yesno:'pos:delivery_order,pos:takeaway_order' o.id %}">
+        Order #{{ o.id }}
+      </a>
+    </li>
+  {% endfor %}
+</ul>
+
+{% endblock %}

@@ -1,0 +1,72 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+    <title>OrderNest</title>
+    <!-- COMMON -->
+    <!-- Bootstrap -->
+    <link href="{% static 'css/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'css/dashboard.css' %}" rel="stylesheet">
+    <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'css/tailwind347.css' %}">
+    <script src="{% static 'js/tailwind-4.js' %}"></script>
+
+    <!-- Google Material Symbols -->
+    <link href="{% static 'css/font-symbol.css' %}" rel="stylesheet" />
+    <script src="{% static 'js/chart.umd.js' %}"></script>
+    <style>
+        body {
+            overflow: hidden;
+            background-color: #44B75E;
+        }
+
+ 
+        .material-symbols-outlined {
+            font-size: 22px;
+            vertical-align: middle;
+        }
+</style>
+        
+</head>
+
+<body>
+<form method="POST" action="{% url 'accounts:login' %}">
+{% csrf_token %}
+    <div class="min-h-screen bg-gray-100 flex flex-col justify-center">
+  <div class="relative sm:mx-auto">
+    <div
+      class="absolute inset-0 bg-gradient-to-r from-green-400 to-orange-500 shadow-lg transform -skew-y-6 sm:skew-y-0 sm:-rotate-6 sm:rounded-3xl">
+    </div>
+    <div class="relative px-4 py-10 bg-white shadow-lg sm:rounded-3xl">
+
+      <div class="max-w-md mx-auto">
+        <div class="justify-center">
+            <img src="{% static 'img/ordernest-brand.png' %}" width="200px" class="img-fluid justify-center" alt="OrderNest">
+        </div>
+        <div class="divide-y divide-gray-200">
+          <div class="py-3 text-base leading-6 space-y-5 text-gray-700 sm:text-lg sm:leading-7">
+            <div class="relative">
+              <input autocomplete="off" id="username" name="username" type="text" class="peer placeholder-transparent h-10 w-full border-b-2 border-gray-300 text-gray-900 focus:outline-none focus:borer-rose-600" placeholder="User" />
+              <label for="username" class="absolute left-0 -top-3.5 text-gray-600 text-sm peer-placeholder-shown:text-base peer-placeholder-shown:text-gray-440 peer-placeholder-shown:top-2 transition-all peer-focus:-top-3.5 peer-focus:text-gray-600 peer-focus:text-sm">User Name</label>
+            </div>
+            <div class="relative">
+              <input autocomplete="off" id="password" name="password" type="password" class="peer placeholder-transparent h-10 w-full border-b-2 border-gray-300 text-gray-900 focus:outline-none focus:borer-rose-600" placeholder="Password" />
+              <label for="password" class="absolute left-0 -top-3.5 text-gray-600 text-sm peer-placeholder-shown:text-base peer-placeholder-shown:text-gray-440 peer-placeholder-shown:top-2 transition-all peer-focus:-top-3.5 peer-focus:text-gray-600 peer-focus:text-sm">Password</label>
+            </div>
+            <div class="relative w-full flex justify-center">
+              <button type="submit" class="flex items-center bg-white border border-gray-300 rounded-lg shadow-md px-6 py-2 text-sm font-medium text-gray-800 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500">Login</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+
+    </div>
+  </div>
+</div>
+</body>
+    
+</html>

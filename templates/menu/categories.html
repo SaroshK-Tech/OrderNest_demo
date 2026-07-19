@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h4>Categories</h4>
+
+<form method="post" class="mb-3" action="{% url 'menu:category_list' %}">
+    {% csrf_token %}
+    <div class="input-group">
+        <input type="text" name="name" class="form-control" placeholder="Category name" required>
+        <select id="icon" name="icon" class="form-control">
+            <option value="">-- Choose Icon --</option>
+            <option value="BBQ.png">BBQ</option>
+            <option value="Biryani.png">Biryani</option>
+            <option value="Broast.png">Broast</option>
+            <option value="Burger.png">Burger</option>
+            <option value="Cake.png">Cake</option>
+            <option value="Drink.png">Drink</option>
+            <option value="Fish.png">Fish</option>
+            <option value="Fries.png">Fries</option>
+            <option value="IceCream.png">Ice Cream</option>
+            <option value="Karahi.png">Karahi</option>
+            <option value="Salad.png">Salad</option>
+            <option value="Sandwhich.png">Sandwhich</option>
+            <option value="Soup.png">Soup</option>
+            <option value="Steak.png">Steak</option>
+            <option value="Taco.png">Taco</option>
+            <option value="Tea.png">Coffee</option>
+            
+        </select>
+        <button class="btn btn-primary">Add</button>
+    </div>
+</form>
+
+<table class="table table-sm">
+    <tr>
+        <th>Name</th>
+        <th>Status</th>
+    </tr>
+    {% for c in categories %}
+    <tr>
+        <td>{{ c.name }}</td>
+        <td>{{ c.is_active }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+{% endblock %}

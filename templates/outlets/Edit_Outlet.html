@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<h2>Edit Outlet - {{outlet.name}}</h2>
+
+<form method="POST" action="" enctype="multipart/form-data">
+      {% csrf_token %}
+{% if user.is_superuser or user.role == "OWNER" or user.role == "ADMIN" or user.role == "MANAGER" %}
+ 
+    <!-- Two Columns Form -->
+    <div class="row g-3">
+        <!-- Left Column -->
+        <div class="col-md-6">
+            {% if user.is_superuser %}
+            <div class="mb-1">
+                <label for="Restaurant" class="form-label">Restaurant</label>
+                <select class="form-select" id="Restaurant" name="Restaurant">
+                    <option value="None">-- Restaurant --</option>
+                    {% for rest in restaurants %}
+                        <option value="{{ rest.id }}"{% if rest == outlet.restaurant %} selected {% endif %}>{{rest}}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+           
+            
+
+            <div class="mb-1">
+                <label for="name" class="form-label">Outlet Name</label>
+                <input type="text" class="form-control" id="name" name="Bname" placeholder="Outlet's Name" value="{{ outlet.name }}"
+                {% if user.role == "SUPER_ADMIN" or user.role == "OWNER" or user.role == "ADMIN" %}
+                {% else %}
+                    readonly
+                {% endif %}
+                >
+            </div>
+            <div class="mb-1">
+                <label for="code" class="form-label">Outlet Code</label>
+                <input type="text" class="form-control" id="code" name="Bcode" placeholder="Outlet's Code" value="{{ outlet.code }}"
+                {% if user.role == "SUPER_ADMIN" or user.role == "OWNER" or user.role == "ADMIN" %}
+                {% else %}
+                    readonly
+                {% endif %}
+                >
+            </div>
+            
+        </div>
+            
+
+        <!-- Right Column -->
+        <div class="col-md-6">
+            <div class="mb-1">
+                <label for="phone" class="form-label">Phone Number</label>
+                <input type="text" class="form-control" id="phone" name="Bphone" placeholder="phone" value="{{ outlet.phone }}"
+                {% if user.role == "SUPER_ADMIN" or user.role == "OWNER" or user.role == "ADMIN" %}
+                {% else %}
+                    readonly
+                {% endif %}
+                >
+            </div>
+             <div class="mb-1">
+                <label for="email" class="form-label">Email-ID</label>
+                <input type="text" class="form-control" id="email" name="Bemail" value="{{ outlet.email }}" placeholder="Enter email-id"
+                
+                {% if user.role == "SUPER_ADMIN" or user.role == "OWNER" or user.role == "ADMIN" %}
+                {% else %}
+                    readonly
+                {% endif %}
+                >
+            </div>
+            <div class="mb-1">
+                <label for="timezone" class="form-label">Time Zone</label>
+                <input type="text" class="form-control" value="{{ outlet.time_zone }}" id="timezone" name="Btimezone" placeholder="Enter Time Zone"
+                {% if user.role == "SUPER_ADMIN" or user.role == "OWNER" or user.role == "ADMIN" %}
+                {% else %}
+                    readonly
+                {% endif %}
+                >
+            </div>
+            {% if user.is_superuser %}
+            <div class="">
+                <label for="status" class="form-label">Is Active</label>
+                <input type="checkbox" class="form-checkbox"  id="status" name="status" {% if outlet.is_active %} checked {% else %}{% endif %}>
+            </div>
+            {% endif %}
+          
+            </div>
+                <label for="address" class="form-label">Outlet Address</label>
+                <textarea type="text" row="3" class="form-control" id="address" name="Baddress" placeholder="Outlet's Address" value="{{ outlet.address }}"
+                {% if user.role == "SUPER_ADMIN" or user.role == "OWNER" or user.role == "ADMIN" %}
+                {% else %}
+                    readonly
+                {% endif %}
+                >{{ outlet.address }}</textarea>
+
+
+    {% for table in tabs %}
+    <button
+        type="button"
+        class="btn {% if table.is_active %} btn-primary {% else %} btn-danger {% endif %} open-table-modal me-1 mb-1 col-1"
+        data-bs-toggle="modal"
+        data-bs-target="#tableModal"
+        data-id="{{ table.id }}"
+        data-name="{{ table.number }}"
+        data-capacity="{{ table.capacity }}"
+        data-active="{{ table.is_active|yesno:'1,0' }}"
+    >
+        <span class="material-symbols-outlined">table_restaurant</span>
+        {{ table.number }}<br>
+
+        <span class="material-symbols-outlined ms-1">diversity_1</span>
+        {{ table.capacity }}
+    </button>
+    {% endfor %}
+
+    <!-- ADD TABLE -->
+    <button
+        type="button"
+        class="btn btn-outline-primary mb-1 col-1"
+        id="addTableBtn"
+        data-bs-toggle="modal"
+        data-bs-target="#tableModal"
+    >
+        + <span class="material-symbols-outlined">table_restaurant</span>
+    </button>
+
+
+                
+    </div>
+
+{% endif %}
+
+
+    <!-- Submit Button -->
+    <div class="row">
+    <div class="col-6 mt-1 text-center">
+        <button type="submit" class="btn btn-success btn-lg w-100">Update Outlet</button>
+    </div>
+    <div class="col-6 mt-1 text-center">
+        {% if user.role == 'SUPER_ADMIN' %}
+        <a href="{% url 'outlets:del_outlet' outlet.id %}" class="btn btn-danger btn-lg w-100">
+            Delete
+        </a>
+        {% endif %}
+    </div>
+    </div>
+</form>
+
+<!--modal starts here-->
+<div class="modal fade" id="tableModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+
+      <form method="post" action="">
+        {% csrf_token %}
+
+        <input type="hidden" name="table_id" id="table_id">
+        <input type="hidden" name="post_type" value="table">
+
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalTitle">Add Table</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body">
+
+          <div class="mb-2">
+            <label class="form-label">Table Number / Name</label>
+            <input type="text" class="form-control" id="tab_name" name="tab_name" required>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label">Capacity</label>
+            <input type="number" class="form-control" id="capacity" name="capacity" min="1" required>
+          </div>
+
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="is_active" name="is_active">
+            <label class="form-check-label">Active</label>
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+            <button
+                type="button"
+                class="btn btn-danger w-100"
+                id="deleteTableBtn"
+                style="display:none;"
+                onclick="deleteTable()"
+            >
+                Delete Table
+            </button>
+          <button type="submit" class="btn btn-success w-100">Save</button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+</div>
+
+<form id="deleteTableForm" method="post" action="{% url 'outlets:deleteTable' %}">
+    {% csrf_token %}
+    <input type="hidden" name="post_type" value="delete">
+    <input type="hidden" name="table_id" id="delete_table_id">
+</form>
+
+
+<!--modal ends here-->
+
+
+
+<script>
+function previewProfile(event) {
+    const reader = new FileReader();
+    reader.onload = function() {
+        const output = document.getElementById('profile_preview');
+        output.src = reader.result;
+    };
+    if(event.target.files[0]){
+        reader.readAsDataURL(event.target.files[0]);
+    }
+}
+
+
+</script>
+
+<!-- modal script -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    const title = document.getElementById("modalTitle");
+    const tableId = document.getElementById("table_id");
+    const name = document.getElementById("tab_name");
+    const capacity = document.getElementById("capacity");
+    const isActive = document.getElementById("is_active");
+    const deleteBtn = document.getElementById("deleteTableBtn");
+    const deleteTableId = document.getElementById("delete_table_id");
+
+    // ADD table → hide delete
+    document.getElementById("addTableBtn").addEventListener("click", () => {
+        title.innerText = "Add Table";
+        tableId.value = "";
+        name.value = "";
+        capacity.value = "";
+        isActive.checked = true;
+        deleteBtn.style.display = "none";
+    });
+
+    // UPDATE table → show delete
+    document.querySelectorAll(".open-table-modal").forEach(btn => {
+        btn.addEventListener("click", function () {
+            title.innerText = "Update Table";
+            tableId.value = this.dataset.id;
+            name.value = this.dataset.name;
+            capacity.value = this.dataset.capacity;
+            isActive.checked = this.dataset.active === "1";
+
+            deleteBtn.style.display = "inline-block";
+            deleteTableId.value = this.dataset.id;
+        });
+    });
+
+});
+
+function deleteTable() {
+    {% comment %} if (confirm("Are you sure you want to delete this table?")) {
+    } {% endcomment %}
+        document.getElementById("deleteTableForm").submit();
+}
+</script>
+
+<!-- modal scripts endsd-->
+
+{% endblock %}

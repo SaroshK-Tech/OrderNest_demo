@@ -1,0 +1,54 @@
+{% extends "pos/base_pos.html" %}
+{% block pos_content %}
+
+<h5>Order #{{ order.id }} | {{ order.get_order_type_display }}</h5>
+
+<div class="row">
+  <div class="col-8">
+    {% for p in products %}
+      <button class="btn btn-outline-primary m-1"
+              onclick="addItem({{ p.id }}, '{{ p.name }}', {{ p.price }})">
+        {{ p.name }}
+      </button>
+    {% endfor %}
+  </div>
+
+  <div class="col-4">
+    <div id="receipt"></div>
+    <button class="btn btn-success w-100 mt-3" onclick="completeOrder()">Complete</button>
+  </div>
+</div>
+
+<script>
+const ORDER_ID = {{ order.id }};
+let items = {};
+
+function addItem(id, name, price) {
+    if (!items[id]) items[id] = {name, price, qty: 0};
+    items[id].qty++;
+    render();
+}
+
+function render() {
+    let html = '';
+    Object.values(items).forEach(i => {
+        html += `<div>${i.name} × ${i.qty}</div>`;
+    });
+    document.getElementById("receipt").innerHTML = html;
+}
+
+function completeOrder() {
+    fetch("{% url 'pos:complete_order' %}", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": "{{ csrf_token }}"
+        },
+        body: JSON.stringify({order_id: ORDER_ID, items})
+    })
+    .then(r => r.json())
+    .then(() => window.location.href = "/pos/dinein/");
+}
+</script>
+
+{% endblock %}

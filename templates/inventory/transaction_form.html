@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container p-4">
+    <h2>Add Inventory Transaction</h2>
+    <form method="POST">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label>Ingredient</label>
+            <select name="ingredient" class="form-control" required>
+                {% for i in ingredients %}
+                <option value="{{ i.id }}">{{ i.name }} ({{ i.outlet.name }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="mb-3">
+            <label>Quantity</label>
+            <input type="number" step="0.01" name="quantity" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label>Transaction Type</label>
+            <select name="transaction_type" class="form-control" required>
+                <option value="IN">Stock In</option>
+                <option value="OUT">Stock Out</option>
+                <option value="WASTE">Wastage</option>
+                <option value="ADJUST">Manual Adjustment</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label>Reference / Reason</label>
+            <input type="text" name="reference" class="form-control">
+        </div>
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a href="{% url 'inventory:transaction_list' %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

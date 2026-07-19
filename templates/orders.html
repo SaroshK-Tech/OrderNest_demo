@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Kitchen Dashboard</h2>
+
+<table class="table table-bordered" id="orders-table">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Order ID</th>
+            <th>Customer</th>
+            <th>Status</th>
+            <th>Total</th>
+            <th>Action</th>
+            <th>Time</th>
+        </tr>
+    </thead>
+    <tbody id="orders-tbody">
+        {% for order in orders %}
+        <tr id="order-{{ order.id }}">
+            <td>{{ forloop.counter }}</td>
+            <td>order#{{ order.id }}</td>
+            <td>{{ order.user.username }}</td>
+            <td><span class="badge {% if order.status == 'completed' %}bg-success{% elif order.status == 'preparing' %}bg-warning{% elif order.status == 'cancelled' %}bg-danger{% else %}bg-secondary{% endif %}">{{ order.status }}</span></td>
+            <td>PKR {{ order.total_amount }}</td>
+            <td>
+                <select class="form-select order-status" data-order-id="{{ order.id }}">
+                    <option value="pending" {% if order.status == "pending" %}selected{% endif %}>Pending</option>
+                    <option value="preparing" {% if order.status == "preparing" %}selected{% endif %}>Preparing</option>
+                    <option value="completed" {% if order.status == "completed" %}selected{% endif %}>Completed</option>
+                    <option value="cancelled" {% if order.status == "cancelled" %}selected{% endif %}>Cancelled</option>
+                </select>
+            </td>
+            <td>{{ order.created_at|timesince }} ago</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<script>
+const socket = new WebSocket(
+    (window.location.protocol === "https:" ? "wss://" : "ws://") +
+    window.location.host + "/ws/orders/"
+);
+
+socket.onopen = () => console.log("WS connected (Kitchen)!");
+socket.onmessage = function(e){
+    const msg = JSON.parse(e.data);
+    if(msg.type==="order_status_update") updateOrderRow(msg.data);
+};
+
+function updateOrderRow(order){
+    const tr = document.getElementById(`order-${order.order_id}`);
+    if(tr){
+        const badge = tr.querySelector("td span.badge");
+        badge.innerText = order.status;
+        badge.className = "badge " + (
+            order.status==="completed"?"bg-success":
+            order.status==="preparing"?"bg-warning":
+            order.status==="cancelled"?"bg-danger":"bg-secondary"
+        );
+        const select = tr.querySelector(".order-status");
+        if(select) select.value = order.status;
+    }
+}
+
+// CSRF helper
+function getCookie(name){
+    let cookieValue = null;
+    if(document.cookie && document.cookie!==''){
+        document.cookie.split(';').forEach(c=>{
+            c=c.trim();
+            if(c.startsWith(name+'=')) cookieValue=decodeURIComponent(c.substring(name.length+1));
+        });
+    }
+    return cookieValue;
+}
+
+// attach dropdown
+document.querySelectorAll(".order-status").forEach(select=>{
+    select.addEventListener("change", function(){
+        const orderId = this.dataset.orderId;
+        const newStatus = this.value;
+        fetch(`/update-order-status/${orderId}/`,{
+            method: "POST",
+            headers: {"Content-Type":"application/json","X-CSRFToken":getCookie("csrftoken")},
+            body: JSON.stringify({status: newStatus})
+        });
+    });
+});
+</script>
+{% endblock %}

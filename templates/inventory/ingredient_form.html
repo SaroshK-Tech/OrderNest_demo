@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container p-4">
+    <h2>{% if ingredient %}Edit{% else %}Add{% endif %} Ingredient</h2>
+
+    <form method="POST">
+        {% csrf_token %}
+        {% if outlets %}
+        <div class="mb-3">
+            <label for="outlet">Outlet</label>
+            <select name="outlet" id="outlet" class="form-control">
+                {% for o in outlets %}
+                <option value="{{ o.id }}">{{ o.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+        <div class="mb-3">
+            <label>Name</label>
+            <input type="text" name="name" class="form-control" value="{{ ingredient.name|default:'' }}" required>
+        </div>
+        <div class="mb-3">
+            <label>Unit</label>
+            <select name="unit" class="form-control" required>
+                {% for code, label in UNIT_CHOICES %}
+                    <option value="{{ code }}"
+                        {% if ingredient and ingredient.unit == code %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="mb-3">
+            <label>Low Stock Alert</label>
+            <input type="number" name="low_stock_alert" step="0.01" class="form-control" value="{{ ingredient.low_stock_alert|default:'0' }}">
+        </div>
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a href="{% url 'inventory:ingredient_list' %}" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+{% endblock %}

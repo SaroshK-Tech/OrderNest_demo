@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h4>Products</h4>
+
+<form method="post" class="row g-2 mb-3" action="{% url 'menu:item_list' %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="col-2">
+    <input type="hidden" name="post_type" value="AddNew">
+        <input type="text" name="name" class="form-control" placeholder="Product name" required>
+    </div>
+    <div class="col-2">
+        <input type="number" name="price" class="form-control" placeholder="Price" required>
+    </div>
+    <div class="col-4">
+        <input type="file" name="image" class="form-control" placeholder="Image">
+    </div>
+    <div class="col-2">
+        <select name="category" class="form-select">
+            <option value="">Select Category</option>
+            {% for c in categories %}
+            <option value="{{ c.id }}">{{ c.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-2">
+        <button class="btn btn-primary w-100">Add</button>
+    </div>
+</form>
+
+<table class="table table-sm">
+    <tr>
+        <th>Picture</th>
+        <th>Name</th>
+        <th>Category</th>
+        <th>Price</th>
+        <th>Action</th>
+    </tr>
+    {% for p in products %}
+    <tr class="align-middle">
+        <td>
+            <img 
+                src="data:image/png;base64,{{ p.pro_img }}" 
+                class="rounded-circle border-1" 
+                alt="{{ p.name }}" 
+                style="width:60px; height:60px; object-fit:cover;"
+                >
+        </td>
+        <td>{{ p.name }}</td>
+        <td>{{ p.category.name }}</td>
+        <td>{{ p.price }}</td>
+        <td class="mx-3 my-3">
+            <a href="{% url 'menu:recipe' p.id %}" class="btn btn-primary">
+                <span class="material-symbols-outlined">List</span>
+                Ingredients
+            </a>
+            <button class="btn btn-success"
+                    data-bs-toggle="modal"
+                    data-bs-target="#editItemModal"
+                    data-id="{{ p.id }}"
+                    data-name="{{ p.name }}"
+                    data-price="{{ p.price }}"
+                    data-category="{{ p.category.id }}"
+                    data-image="{{ p.pro_img|default:'' }}">
+                    <span class="material-symbols-outlined">edit</span>
+                Edit
+            </button>
+            <a href="{% url 'menu:itemDel' p.id %}" class="btn btn-danger">
+                <span class="material-symbols-outlined">delete</span>
+                Delete
+            </a>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+
+<!-- modal starts here -->
+
+<div class="modal fade" id="editItemModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content" style="border-radius:18px">
+
+      <form method="POST"
+            enctype="multipart/form-data"
+            action="{% url 'menu:item_list' %}">
+        {% csrf_token %}
+        <input type="hidden" name="post_type" value="Edit">
+        <input type="hidden" name="item_id" id="edit_item_id">
+
+        <div class="modal-header">
+          <h5 class="modal-title">Edit Menu Item</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body">
+
+          <!-- Image -->
+          <div class="mb-3 text-center">
+            <img id="editPreview"
+                 style="height:100px;border-radius:12px"
+                 class="mb-2 d-block mx-auto">
+
+            <input type="file"
+                   name="image"
+                   class="form-control"
+                   accept="image/*"
+                   onchange="previewImage(this)">
+          </div>
+
+          <!-- Name -->
+          <div class="mb-3">
+            <label>Item Name</label>
+            <input type="text" id="edit_name" class="form-control" name="edit_name">
+          </div>
+
+          <!-- Category -->
+          <div class="mb-3">
+            <label>Category</label>
+            <select name="category" id="edit_category" class="form-select">
+              {% for c in categories %}
+                <option value="{{ c.id }}">{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Price -->
+          <div class="mb-3">
+            <label>Price</label>
+            <input type="number" step="0.01" name="price"
+                   id="edit_price"
+                   class="form-control"
+                   required>
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">
+            Cancel
+          </button>
+          <button class="btn btn-primary" type="submit">
+            Save Changes
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- modal ends here -->
+
+<!--modal script starts here -->
+    <script>
+const editModal = document.getElementById('editItemModal');
+
+editModal.addEventListener('show.bs.modal', function (event) {
+    const btn = event.relatedTarget;
+
+    document.getElementById('edit_item_id').value = btn.dataset.id;
+    document.getElementById('edit_name').value = btn.dataset.name;
+    document.getElementById('edit_price').value = btn.dataset.price;
+    document.getElementById('edit_category').value = btn.dataset.category;
+
+    const img = btn.dataset.image;
+    const preview = document.getElementById('editPreview');
+
+    if (img) {
+        preview.src = "data:image/png;base64," + img;
+        preview.style.display = "block";
+    } else {
+        preview.style.display = "none";
+    }
+});
+
+function previewImage(input) {
+    const file = input.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = e => {
+        document.getElementById('editPreview').src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+</script>
+<!-- modal script ends here -->
+
+{% endblock %}

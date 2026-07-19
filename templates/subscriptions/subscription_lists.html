@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<h2>Subscriptions Plan Management</h2>
+{% if request.user.role in "SUPER_ADMIN" %}
+   <button class="btn btn-success" style="position:fixed; right:10px; top:5px;" onclick="openAddModal()"> + Add New Subscription Plan</button>
+{% endif %}
+
+<table class="table table-bordered align-middle">
+    <thead class="table-light">
+        <tr>
+            <th width="150">Name</th>
+            <th width="150">Monthly/Yearly<br>PKR</th>
+            <th>Max Outlets</th>
+            <th>Max Users</th>
+            <th>Permissions</th>
+            <th>Status</th>
+            <th width="150">Action</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for sub in subs %}
+        <tr>
+
+            
+            <td>{{ sub.name }}</td>
+
+            <td>Monthly:<br><b>PKR {{ sub.price_monthly }}</b> <br>Yearly: <br><b>PKR {{sub.price_yearly}} </b></td>
+            <td>{{ sub.max_outlets }}</td>
+            <td>{{ sub.max_users }}</td>
+            <td>
+                <span class="badge 
+                        {% if sub.kitchen_module %}
+                            bg-success
+                        {% else %}
+                            bg-danger
+                        {% endif %}
+                    ">
+                    Kitchen Module</span><br>
+                    
+                    <span class="badge 
+                        {% if sub.finance_module %}
+                            bg-success
+                        {% else %}
+                            bg-danger
+                        {% endif %}
+                    ">
+                    Finance Module</span><br>
+
+                <span class="badge 
+                        {% if sub.inventory_management %}
+                            bg-success
+                        {% else %}
+                            bg-danger
+                        {% endif %}
+                    ">
+                    Inventory Management</span><br>
+
+                    <span class="badge 
+                        {% if sub.advanced_reports %}
+                            bg-success
+                        {% else %}
+                            bg-danger
+                        {% endif %}
+                    ">
+                    Advanced Reports</span><br>
+
+                    <span class="badge 
+                        {% if sub.cloud_sync_enabled %}
+                            bg-success
+                        {% else %}
+                            bg-danger
+                        {% endif %}
+                    ">
+                    Could Sync</span><br>
+
+                    
+            </td>
+
+            
+            <!-- STATUS -->
+            <td>
+                
+                    <span class="badge 
+                        {% if sub.is_active %}
+                            bg-success
+                        {% else %}
+                            bg-danger
+                        {% endif %}
+                    ">
+                        Active
+                    </span>
+                
+            </td>
+
+            <!-- ACTION -->
+            <td class="text-center ">
+                <a href="javascript:void(0)"
+                    class="btn btn-sm btn-outline-success mt-1"
+                    onclick="openEditModal(this)"
+                    data-id="{{ sub.id }}"
+                    data-name="{{ sub.name }}"
+                    data-monthly="{{ sub.price_monthly }}"
+                    data-outlets="{{ sub.max_outlets }}"
+                    data-users="{{ sub.max_users }}"
+                    data-cloud="{{ sub.cloud_sync_enabled }}"
+                    data-adv="{{ sub.advanced_reports }}"
+                    data-inv="{{ sub.inventory_management }}"
+                    data-kitchen="{{ sub.kitchen_module }}"
+                    data-finance="{{ sub.finance_module }}"
+                    data-active="{{ sub.is_active }}">
+                  
+                    <span class="material-symbols-outlined">edit</span> Edit
+                </a><br>
+               
+                <a href="{% url 'subscriptions:subscription_del' sub.id %}"
+                   class="btn btn-sm btn-outline-danger mt-1">
+                    <span class="material-symbols-outlined">delete</span> Delete
+                </a>
+            </td>
+
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="9" class="text-center text-muted">
+                no subscription plans are found
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<!--modal starts here-->
+<div class="modal fade" id="tableModal" tabindex="-1">
+  <div class="modal-dialog w-75 modal-dialog-centered">
+    <div class="modal-content">
+
+      <form method="post" action="">
+        {% csrf_token %}
+        
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalTitle">Add New Subscription</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        
+
+        <div class="modal-body">
+        <div class="row">
+            <div class="col-6">
+                <div class="mb-2">
+                <input type="hidden" name="post_type" id="post_type" value="AddNew">
+                    <label class="form-label">Plan Name</label>
+                    <input type="text" class="form-control" id="Plan_Name" name="Plan_Name" required>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label">Monthly Price</label>
+                    <input type="text" class="form-control" id="Plan_monthly" name="Plan_monthly" required>
+                </div>
+
+                
+                
+            </div>
+
+
+            <div class="col-6">
+                <div class="mb-2">
+                    <label class="form-label">Max Outlets</label>
+                    <input type="number" class="form-control" id="Plan_maxOutlets" name="Plan_maxOutlets">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">Max Users</label>
+                    <input type="number" class="form-control" id="Plan_maxUsers" name="Plan_maxUsers">
+                </div>
+                  
+            </div>
+            <div class="col-6">
+                <div class="mb-2">
+                    <input type="checkbox" class="form-check-input" id="is_cloudSynd" name="is_cloudSynd">
+                    <label class="form-check-label">Cloud Sync</label><br>
+                    <input type="checkbox" class="form-check-input" id="is_AdvReports" name="is_AdvReports">
+                    <label class="form-check-label">Advanced Reports</label><br>
+                    <input type="checkbox" class="form-check-input" id="is_invManagement" name="is_invManagement">
+                    <label class="form-check-label">Inventory Management</label><br>
+                    
+                </div>    
+            </div>
+            <div class="col-6">
+                <div class="mb-2">
+                    
+                    <input type="checkbox" class="form-check-input" id="is_kitchen" name="is_kitchen">
+                    <label class="form-check-label">Kitchen Module</label><br>
+                    <input type="checkbox" class="form-check-input" id="is_finance" name="is_finance">
+                    <label class="form-check-label">Finance Module</label><br>
+                    <input type="checkbox" class="form-check-input" id="is_active" name="is_active">
+                    <label class="form-check-label">Active</label>
+                </div>    
+            </div>
+        </div>
+          
+
+          
+
+        </div>
+
+        <div class="modal-footer">
+           
+          <button type="submit" class="btn btn-success w-100">Save</button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+</div>
+
+
+
+<!--modal ends here-->
+
+
+<!-- modal scripts starts-->
+
+<script>
+const modal = new bootstrap.Modal(document.getElementById('tableModal'));
+
+/* =========================
+   ADD NEW SUBSCRIPTION
+========================= */
+function openAddModal() {
+    document.getElementById('modalTitle').innerText = 'Add New Subscription';
+    document.getElementById('post_type').value = 'AddNew';
+
+    // clear hidden id if exists
+    if (document.getElementById('plan_id')) {
+        document.getElementById('plan_id').value = '';
+    }
+
+    // reset form
+    document.querySelector('#tableModal form').reset();
+
+    modal.show();
+}
+
+
+/* =========================
+   EDIT SUBSCRIPTION
+========================= */
+function openEditModal(btn) {
+    document.getElementById('modalTitle').innerText = 'Edit Subscription Plan';
+    document.getElementById('post_type').value = 'Edit';
+
+    // If plan_id hidden input does not exist, create it
+    let planIdInput = document.getElementById('plan_id');
+    if (!planIdInput) {
+        planIdInput = document.createElement('input');
+        planIdInput.type = 'hidden';
+        planIdInput.name = 'plan_id';
+        planIdInput.id = 'plan_id';
+        document.querySelector('#tableModal form').appendChild(planIdInput);
+    }
+
+    planIdInput.value = btn.dataset.id;
+
+    // Fill fields
+    document.getElementById('Plan_Name').value = btn.dataset.name;
+    document.getElementById('Plan_monthly').value = btn.dataset.monthly;
+    document.getElementById('Plan_maxOutlets').value = btn.dataset.outlets;
+    document.getElementById('Plan_maxUsers').value = btn.dataset.users;
+
+    // Checkboxes
+    document.getElementById('is_cloudSynd').checked = btn.dataset.cloud === "True";
+    document.getElementById('is_AdvReports').checked = btn.dataset.adv === "True";
+    document.getElementById('is_invManagement').checked = btn.dataset.inv === "True";
+    document.getElementById('is_kitchen').checked = btn.dataset.kitchen === "True";
+    document.getElementById('is_finance').checked = btn.dataset.finance === "True";
+    document.getElementById('is_active').checked = btn.dataset.active === "True";
+
+    modal.show();
+}
+</script>
+
+<!-- modal scripts ends-->
+
+{% endblock %}

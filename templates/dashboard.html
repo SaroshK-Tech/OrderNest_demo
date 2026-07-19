@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Daily Dashboard</h2>
+<p>Welcome to OrderNest Restaurant Management System</p>
+
+<!-- TOP CARDS -->
+<div class="row mb-4">
+
+    <!-- Earnings -->
+    <div class="col-md-6 col-lg-3">
+        <div class="card shadow-sm">
+            <div class="card-body d-flex align-items-center">
+                <div class="bg-warning text-dark rounded-circle me-3 d-flex align-items-center justify-content-center" style="width:60px; height:60px;">
+                    <span class="material-symbols-outlined" style="font-size:30px;">money_bag</span>
+                </div>
+                <div>
+                    <h5 class="card-title mb-0" id="total-earnings">PKR {{ total }}</h5>
+                    <p class="card-text text-muted mb-0">Earnings</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Total Orders -->
+    <div class="col-md-6 col-lg-3">
+        <div class="card shadow-sm">
+            <div class="card-body d-flex align-items-center">
+                <div class="bg-primary text-white rounded-circle me-3 d-flex align-items-center justify-content-center" style="width:60px; height:60px;">
+                    <span class="material-symbols-outlined" style="font-size:30px;">shopping_cart</span>
+                </div>
+                <div>
+                    <h5 class="card-title mb-0" id="total-orders">{{ orders.count }}</h5>
+                    <p class="card-text text-muted mb-0">Total Orders</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Preparing Orders -->
+    <div class="col-md-6 col-lg-3">
+        <div class="card shadow-sm">
+            <div class="card-body d-flex align-items-center">
+                <div class="bg-warning text-dark rounded-circle me-3 d-flex align-items-center justify-content-center" style="width:60px; height:60px;">
+                    <span class="material-symbols-outlined" style="font-size:30px;">skillet</span>
+                </div>
+                <div>
+                    <h5 class="card-title mb-0" id="preparing-orders">{{ preparing_orders }}</h5>
+                    <p class="card-text text-muted mb-0">Preparing Orders</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Completed Orders -->
+    <div class="col-md-6 col-lg-3">
+        <div class="card shadow-sm">
+            <div class="card-body d-flex align-items-center">
+                <div class="bg-success text-white rounded-circle me-3 d-flex align-items-center justify-content-center" style="width:60px; height:60px;">
+                    <span class="material-symbols-outlined" style="font-size:30px;">done</span>
+                </div>
+                <div>
+                    <h5 class="card-title mb-0" id="completed-orders">{{ completed_orders }}</h5>
+                    <p class="card-text text-muted mb-0">Completed Orders</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ORDERS TABLE -->
+<div class="table-responsive">
+    <table class="table table-sm align-middle" id="orders-tbody">
+        <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Status</th>
+                <th>Total</th>
+                <th>Time</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for order in orders %}
+            <tr id="order-{{ order.id }}">
+                <td>{{ forloop.counter }}</td>
+                <td>order#{{ order.id }}</td>
+                <td>{{ order.user.username|default:"Guest" }}</td>
+                <td><span class="badge {% if order.status == 'completed' %}bg-success{% elif order.status == 'preparing' %}bg-warning{% elif order.status == 'cancelled' %}bg-danger{% else %}bg-secondary{% endif %}">{{ order.status }}</span></td>
+                <td>PKR {{ order.total_amount }}</td>
+                <td>{{ order.created_at|timesince }} ago</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- websockets -->
+<script>
+const outletId = {{ outlet.id }};
+const ws = new WebSocket(`ws://${window.location.host}/ws/pos/${outletId}/`);
+
+ws.onmessage = function(e) {
+    const data = JSON.parse(e.data);
+
+    if (data.type === "table_update") {
+        const tableId = data.table_id;
+        const occupied = data.is_occupied;
+        // Update table UI
+        document.querySelector(`#table-${tableId}`).classList.toggle('occupied', occupied);
+    }
+
+    if (data.type === "inventory_update") {
+        const ing = data.ingredient;
+        const qty = data.quantity;
+        const low = data.low_stock_alert;
+        // Update inventory table UI
+        const row = document.querySelector(`#ingredient-${ing}`);
+        if (row) {
+            row.querySelector(".qty").textContent = qty;
+            row.classList.toggle("low-stock", qty <= low);
+        }
+    }
+
+    if (data.type === "dashboard_update") {
+        // Update metrics, totals, charts etc.
+    }
+};
+
+</script>
+<!-- websockets ends -->
+
+{% endblock %}

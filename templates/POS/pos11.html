@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid container-xxl mt-3 h-100">
+  <div class="row g-3 h-100">
+
+    <!-- COLUMN 1 : PRODUCTS -->
+    <div class="col-lg-6">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body d-flex flex-column">
+
+          <!-- Search -->
+          <input type="text"
+                 id="searchInput"
+                 class="form-control mb-3"
+                 placeholder="Search items...">
+
+          <!-- Categories -->
+          <div class="d-flex gap-2 overflow-auto mb-3">
+            {% for c in categories %}
+              <div class="card text-center flex-shrink-0 category-card"
+                   style="width:80px;border-radius:20px;cursor:pointer"
+                   onclick="filterProducts('{{ c.id }}')">
+                <div class="card-body p-2">
+                  <img src="data:image/png;base64,{{ c.cat_img }}"
+                       style="height:50px">
+                  <small>{{ c.name }}</small> 
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+
+          <!-- Products -->
+          <div class="row g-3 flex-grow-1 overflow-auto" id="productGrid">
+            {% for p in products %}
+            <div class="col-3 product-item"
+                 data-category="{{ p.category.id }}"
+                 data-name="{{ p.name|lower }}">
+              <div class="card product-card"
+                   style="border-radius:20px; height:200px">
+                <div class="card-body text-center d-flex flex-column">
+
+                  <img src="data:image/png;base64,{{ p.pro_img }}"
+                       class="img-fluid mb-2"
+                       style="max-height:80px">
+
+                  <h6 class="mb-1">{{ p.name }}</h6>
+                  <small class="text-muted">Rs {{ p.price }}</small>
+
+                  <button class="btn btn-sm btn-primary mt-auto"
+                          onclick="addItem({{ p.id }})">
+                    Add
+                  </button>
+
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUMN 2 : TABLES / ACTIVE ORDERS -->
+    <div class="col-lg-3">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body">
+
+          <!-- Order Type Buttons -->
+          <ul class="nav nav-tabs">
+            <li class="nav-item">
+              <a class="btn btn-outline-primary nav-link active" data-order-type="DINEIN"
+                    href="">Dine-In</a>
+            </li>
+            <li class="nav-item">
+              <a class="btn btn-outline-primary nav-link" data-order-type="TAKEAWAY"
+                    href="">Takeaway</a>
+            </li>
+            <li class="nav-item">
+              <a class="btn btn-outline-primary nav-link" data-order-type="DELIVERY"
+                    href="">Delivery</a>
+            </li>
+          </ul>
+          <div class="mb-3 nav-tabs d-flex gap-2">
+            
+            
+            
+            
+          </div>
+
+          <!-- Middle Column -->
+          <div id="middleColumn" class="overflow-auto">
+            <!-- JS will render tables, active orders, or back button -->
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUMN 3 : RECEIPT -->
+    <div class="col-lg-3">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body d-flex flex-column">
+
+          <h5>Order</h5>
+          <hr>
+
+          <div class="flex-grow-1" id="receiptContainer">
+            <p class="text-muted">No active order</p>
+          </div>
+
+          <hr>
+          <button class="btn btn-success w-100" onclick="completeOrder()">
+            Complete
+          </button>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Pass tables and active orders to JS -->
+{{ tables|json_script:"tables-data" }}
+{{ active_orders|json_script:"active-orders-data" }}
+
+<script>
+const csrftoken = '{{ csrf_token }}';
+let tablesData = JSON.parse(document.getElementById('tables-data').textContent);
+let activeOrdersData = JSON.parse(document.getElementById('active-orders-data').textContent);
+
+let activeOrder = {
+    outlet_id: {{ outlet.id }},
+    order_id: null,
+    order_type: 'DINEIN',
+    table_id: null,
+    items: {} // product_id : {name, price, qty, note}
+};
+
+
+// ------------------ ADD ITEM ------------------
+function addItem(productId) {
+    fetch(`/pos/get-product/${productId}/`)
+        .then(res => res.json())
+        .then(p => {
+            if (activeOrder.items[productId]) {
+                activeOrder.items[productId].qty += 1;
+            } else {
+                activeOrder.items[productId] = {
+                    name: p.name,
+                    price: p.price,
+                    qty: 1,
+                    note: ""
+                };
+            }
+            renderReceipt();
+        });
+}
+
+// ------------------ QTY CONTROL ------------------
+function changeQty(id, delta) {
+    activeOrder.items[id].qty += delta;
+    if (activeOrder.items[id].qty <= 0) {
+        delete activeOrder.items[id];
+    }
+    renderReceipt();
+}
+
+// ------------------ UPDATE NOTE ------------------
+function updateNote(id, value) {
+    activeOrder.items[id].note = value;
+}
+
+// ------------------ RENDER RECEIPT ------------------
+function renderReceipt() {
+    let container = document.getElementById('receiptContainer');
+    container.innerHTML = '';
+
+    let total = 0;
+    Object.entries(activeOrder.items).forEach(([id, item]) => {
+        let sub = item.price * item.qty;
+        total += sub;
+
+        container.innerHTML += `
+            <div class="mb-3 p-2 border rounded">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <strong>${item.name}</strong><br>
+                        <small>Rs ${item.price} × ${item.qty}</small>
+                    </div>
+                    <div>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="changeQty(${id}, -1)">−</button>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="changeQty(${id}, 1)">+</button>
+                    </div>
+                </div>
+                <input type="text" class="form-control form-control-sm mt-2"
+                       placeholder="Note for kitchen"
+                       value="${item.note || ''}"
+                       oninput="updateNote(${id}, this.value)">
+            </div>
+        `;
+    });
+
+    container.innerHTML += `<hr><h6>Total: Rs ${total}</h6>`;
+}
+
+// ------------------ COMPLETE ORDER ------------------
+function completeOrder() {
+
+    
+    if (Object.keys(activeOrder.items).length === 0) {
+        alert("No items in order");
+        return;
+    }
+    if (!activeOrder.order_id) {
+      alert("No active order. Please start or select a table first.");
+      return;
+    }
+
+    // Fix order_type to match Django TextChoices
+    if (activeOrder.order_type === "DINEIN") activeOrder.order_type = "DINE_IN";
+    if (activeOrder.order_type === "TAKEAWAY") activeOrder.order_type = "TAKEAWAY";
+    if (activeOrder.order_type === "DELIVERY") activeOrder.order_type = "DELIVERY";
+
+    const url = "{% url 'POS:complete_order' %}";
+
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify(activeOrder)
+    })
+    .then(res => {
+        if (!res.ok) throw new Error('Failed to complete order');
+        return res.json();
+    })
+    .then(data => {
+        alert("Order Completed #" + data.order_id);
+        activeOrder.items = {};
+        renderReceipt();
+        updateMiddleColumn();
+    })
+    .catch(err => alert(err.message));
+}
+
+
+
+// ------------------ INITIAL RENDER ------------------
+
+renderReceipt();
+
+
+
+
+
+</script>
+
+{% endblock %}

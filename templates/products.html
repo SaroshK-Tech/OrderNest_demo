@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h4>Products</h4>
+
+<form method="post" class="row g-2 mb-3" action="{% url 'core:product_list' %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="col-2">
+        <input type="text" name="name" class="form-control" placeholder="Product name" required>
+    </div>
+    <div class="col-2">
+        <input type="number" name="price" class="form-control" placeholder="Price" required>
+    </div>
+    <div class="col-4">
+        <input type="file" name="image" class="form-control" placeholder="Image">
+    </div>
+    <div class="col-2">
+        <select name="category" class="form-select">
+            <option value="">Select Category</option>
+            {% for c in categories %}
+            <option value="{{ c.id }}">{{ c.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-2">
+        <button class="btn btn-primary w-100">Add</button>
+    </div>
+</form>
+
+<table class="table table-sm">
+    <tr>
+        <th>Name</th>
+        <th>Category</th>
+        <th>Price</th>
+    </tr>
+    {% for p in products %}
+    <tr>
+        <td>{{ p.name }}</td>
+        <td>{{ p.category.name }}</td>
+        <td>{{ p.price }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+{% endblock %}

@@ -1,0 +1,24 @@
+{% if order_type == 'DINEIN' %}
+<h5>Tables</h5>
+<div class="row g-2">
+    {% for t in tables %}
+    <div class="col-4">
+      <div class="card text-center p-2 table-card {% if t.is_occupied %}bg-danger{% else %}bg-success{% endif %}" 
+           style="cursor:pointer;" 
+           onclick="selectTable({{ t.id }})">
+        <small>{{ t.number }}</small>
+      </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<h5>Active Orders</h5>
+{% for o in active_orders %}
+<div class="card mb-2 p-2" style="cursor:pointer;" onclick="resumeOrder({{ o.id }})">
+  <strong>Order #{{ o.id }}</strong><br>
+  <small>{{ o.get_order_type_display }}</small>
+</div>
+{% empty %}
+<p class="text-muted">No active orders</p>
+{% endfor %}
+{% endif %}

@@ -1,0 +1,17 @@
+{% extends "pos/base_pos.html" %}
+{% block pos_content %}
+
+<h4>Dine-In Tables</h4>
+<div class="row g-3">
+  {% for t in tables_data %}
+    <div class="col-3">
+      <a href="{% url 'pos:dinein_open_table' t.table.id %}"
+         class="btn w-100 {% if t.order %}btn-danger{% else %}btn-success{% endif %}">
+        Table {{ t.table.number }}
+        {% if t.order %}<br>Order #{{ t.order.id }}{% endif %}
+      </a>
+    </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

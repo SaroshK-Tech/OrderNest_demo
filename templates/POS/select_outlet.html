@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container p-4">
+    <h3>Select Outlet</h3>
+
+    <div class="row">
+        {% for outlet in outlets %}
+        <div class="col-md-3 m-1" >
+            <a href="" class="card p-3 text-decoration-none">
+                <h5>{{ outlet.name }}</h5>
+                <small>{{ outlet.restaurant.name }}</small>
+            </a>
+        </div>
+        {% empty %}
+        <p>No outlets assigned.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container p-4">
+    <h2>Ingredients</h2>
+    <a href="{% url 'inventory:ingredient_create' %}" class="btn btn-success mb-3">+ Add Ingredient</a>
+
+    <table class="table table-bordered table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>Name</th>
+                <th>Unit</th>
+                <th>Stock</th>
+                <th>Low Stock Alert</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+{% for ingredient in ingredients %}
+<tr id="ingredient-{{ ingredient.id }}" class="{% if ingredient.stock and ingredient.stock.quantity <= ingredient.low_stock_alert %}table-danger{% endif %}">
+    <td>{{ ingredient.name }}</td>
+    <td>{{ ingredient.get_unit_display }}</td>
+    <td class="ingredient-stock">
+    {{ ingredient.stock.quantity|default:"0" }}
+</td>
+    <td>{{ ingredient.low_stock_alert }}</td>
+    <td>
+        <a href="{% url 'inventory:ingredient_edit' ingredient.id %}" class="btn btn-sm btn-primary">Edit</a>
+        <a href="{% url 'inventory:add_stock' ingredient.id %}" class="btn btn-sm btn-success">Add Stock</a>
+    </td>
+</tr>
+{% empty %}
+<tr>
+    <td colspan="5" class="text-center">No ingredients found.</td>
+</tr>
+{% endfor %}
+</tbody>
+    </table>
+</div>
+
+
+
+<!-- websockets -->
+
+<!-- ============================= -->
+<!-- 4️⃣ WEBSOCKET REALTIME UPDATES -->
+<!-- ============================= -->
+<script>
+const outletId = "{{ outlet.id }}";
+let ws;
+
+function connectWebSocket() {
+    ws = new WebSocket(`ws://${window.location.host}/ws/pos/${outletId}/`);
+
+    ws.onmessage = (e) => {
+        const data = JSON.parse(e.data);
+
+        if (data.category === "ingredient_stock") {
+            const row = document.querySelector(`#ingredient-${data.ingredient_id}`);
+            if (!row) return;
+
+            row.querySelector(".ingredient-stock").innerText = data.quantity;
+
+            if (data.quantity <= data.low_stock_alert) {
+                row.classList.add("table-danger");
+            } else {
+                row.classList.remove("table-danger");
+            }
+        }
+    };
+
+    ws.onclose = () => setTimeout(connectWebSocket, 3000);
+    ws.onerror = () => ws.close();
+}
+
+connectWebSocket();
+</script>
+
+<!-- websockets ends -->
+
+
+{% endblock %}

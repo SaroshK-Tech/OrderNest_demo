@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<h2>User Management</h2>
+{% if request.user.role in "OWNER ADMIN MANAGER SUPER_ADMIN" %}
+   <a class="btn btn-success" href="{% url 'accounts:user_create' %}" style="position:fixed; right:10px; top:5px;"> + Add New User</a>
+{% endif %}
+
+
+<table class="table table-bordered" id="orders-table">
+    <thead>
+        <tr>
+            
+            <th>Profile</th>
+            <th>User ID</th>
+            <th>Full Name/Contact</th>
+            <th>Designation/Branch</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody class="align-middle">
+        {% for user in users %}
+        <tr>
+            <td>
+                <div class="d-flex justify-content-center" height="100%">
+                {% if user.profile_picture %}
+                    <img src="data:image/png;base64,{{ user.profile_picture }}" class="rounded-circle border-1" alt="{{ user.full_name }}" width="60px" height="60px">
+                {% else %}
+                    <img src="{% static 'img/default_profile.png' %}" class="rounded-circle border-1" alt="No profile picture" width="60px" height="60px">
+                {% endif %}
+                </div>
+            </td>
+            <td>{{ user.username }}</td>
+            <td>{{ user.full_name }}<br>{{ user.phone }}</td>
+            <td>{{ user.role }}<br>{% if user.restaurant %}{{user.restaurant}}{% endif %}<br>{% if user.outlets %}{{ user.outlets }}{% endif %}</td>
+            <td>
+                <a class="btn btn-success" href="{% url 'accounts:user_edit' user.id %}">
+                    <span class="material-symbols-outlined">edit</span> Edit
+                </a>
+                <a class="btn btn-danger" href="{% url 'accounts:user_delete' user.id %}">
+                    <span class="material-symbols-outlined">delete</span> Delete
+                </a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

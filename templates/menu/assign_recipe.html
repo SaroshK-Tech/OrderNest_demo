@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h4>Recipe for {{ item.name }}</h4>
+
+<form method="post" class="mb-3" action="{% url 'menu:recipe' item.id %}">
+    {% csrf_token %}
+    <div class="input-group">
+        <input type="number" name="quantity" class="form-control" placeholder="quantity" required>
+        <select id="ingredient" name="ingredient" class="form-control">
+            <option value="">-- Choose ingredinets --</option>
+            {% for ingredient in ingredients %}
+            <option value="{{ ingredient.id }}">{{ ingredient.name }} - {{ ingredient.unit }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn btn-primary">Add</button>
+    </div>
+</form>
+
+<table class="table table-sm">
+    <tr>
+        <th>Name</th>
+        <th>Quantity Required</th>
+        <th>Action</th>
+    </tr>
+    {% for c in recipe_items %}
+    <tr>
+        <td>{{ c.ingredient.name }}</td>
+        <td>{{ c.quantity_required }} - {{ c.ingredient.unit }}</td>
+        <td></td>
+    </tr>
+    {% endfor %}
+</table>
+
+{% endblock %}

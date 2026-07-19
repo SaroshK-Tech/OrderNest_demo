@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<h2>Restaurant Management</h2>
+{% if request.user.role in "SUPER_ADMIN" %}
+   <a class="btn btn-success" href="{% url 'restaurant:restaurant_add' %}" style="position:fixed; right:10px; top:5px;"> + Add New Business/Restaurant</a>
+{% endif %}
+
+<table class="table table-bordered align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>Logo</th>
+            <th>Code</th>
+            <th>Name</th>
+            <th>Owner</th>
+            <th>Contact</th>
+            <th>Outlet(s)</th>
+            <th>Plan</th>
+            <th>Status</th>
+            <th width="140">Action</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for busi in restaurants %}
+        <tr>
+
+            <!-- LOGO -->
+            <td class="text-center">
+                <div class="d-flex justify-content-center" height="100%">
+                {% if busi.logo %}
+                    <img src="data:image/png;base64,{{ busi.logo }}"
+                         class="rounded-circle border"
+                         width="55" height="55">
+                {% else %}
+                    <img src="{% static 'img/default_profile.png' %}"
+                         class="rounded-circle border"
+                         width="55" height="55">
+                {% endif %}
+                </div>
+            </td>
+
+            <td>{{ busi.code }}</td>
+            <td>{{ busi.name }}</td>
+
+            <!-- OWNER -->
+            <td>
+                {% if busi.owners %}
+                    {{ busi.owners.0.full_name|default:busi.owners.0.username }}
+                {% else %}
+                    <span class="text-muted">Not Assigned</span>
+                {% endif %}
+            </td>
+
+            <!-- CONTACT -->
+            <td>
+                {% if busi.owners %}
+                    <div>{{ busi.owners.0.email }}</div>
+                    <small class="text-muted">
+                        {{ busi.owners.0.phone|default:"-" }}
+                    </small>
+                {% else %}
+                    -
+                {% endif %}
+            </td>
+
+            <!-- OUTLETS -->
+            <td>
+                {% if busi.outlets.all %}
+                    {% for outlet in busi.outlets.all %}
+                        <div class="py-1">
+                        <a class="btn btn-success" href="{% url 'outlets:outlet' outlet.id %}">
+                            <span class="material-symbols-outlined">store</span> {{ outlet.name }}
+                        </a>
+                        </div>
+                
+                    {% endfor %}
+                {% else %}
+                    <span class="text-muted">No outlets</span>
+                {% endif %}
+                <button
+                    type="button"
+                    class="btn btn-outline-primary mb-1 col-12 addTableBtn"
+                    data-bs-toggle="modal"
+                    data-bs-target="#tableModal"
+                    data-rest_id="{{ busi.id }}"
+                >
+                {{ busi.name }} + <span class="material-symbols-outlined">store</span>
+                </button>
+               
+                
+            </td>
+
+            <!-- PLAN -->
+            <td>
+                {% if busi.subscription %}
+                    {{ busi.subscription.plan.name }}
+                {% else %}
+                    <span class="text-muted">No Plan</span>
+                {% endif %}
+            </td>
+
+            <!-- STATUS -->
+            <td>
+                {% if busi.subscription %}
+                    <span class="badge 
+                        {% if busi.subscription.status == 'active' %}
+                            bg-success
+                        {% else %}
+                            bg-danger
+                        {% endif %}
+                    ">
+                        {{ busi.subscription.status|title }}
+                    </span>
+                {% else %}
+                    <span class="badge bg-secondary">N/A</span>
+                {% endif %}
+            </td>
+
+            <!-- ACTION -->
+            <td class="text-center ">
+                <a href="{% url 'restaurant:rest_edit' busi.id %}"
+                   class="btn btn-sm btn-outline-success mt-1">
+                    <span class="material-symbols-outlined">edit</span> Edit
+                </a><br>
+                
+                <a href="{% url 'restaurant:rest_delete' busi.id %}"
+                   class="btn btn-sm btn-outline-danger mt-1">
+                    <span class="material-symbols-outlined">delete</span> Delete
+                </a>
+            </td>
+
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="9" class="text-center text-muted">
+                No restaurants found
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<!--modal starts here-->
+<div class="modal fade" id="tableModal" tabindex="-1">
+  <div class="modal-dialog w-75 modal-dialog-centered">
+    <div class="modal-content">
+
+      <form method="post" action="">
+        {% csrf_token %}
+        
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalTitle">Add Branch/Outlet</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        
+
+        <div class="modal-body">
+        <div class="row">
+            <div class="col-6">
+                <div class="mb-2">
+                <input type="hidden" name="rest_id" id="rest_id">
+                    <label class="form-label">Branch / Outlet Name</label>
+                    <input type="text" class="form-control" id="out_name" name="out_name" required>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label">Code</label>
+                    <input type="text" class="form-control" id="out_code" name="out_code" required>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label">Phone Number</label>
+                    <input type="text" class="form-control" id="out_phone" name="out_phone">
+                </div>
+            </div>
+
+
+            <div class="col-6">
+                    <div class="mb-2">
+                    <label class="form-label">Email</label>
+                    <input type="text" class="form-control" id="out_email" name="out_email">
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label">Time Zone</label>
+                    <input type="text" class="form-control" id="out_timeZone" name="out_timeZone">
+                </div>
+
+            <div class="mb-2">
+                    <label class="form-label">Address</label>
+                    <textarea class="form-control" id="out_address" name="out_address"></textarea>
+                </div>
+                
+
+                
+            
+            </div>
+        </div>
+          
+
+          
+
+        </div>
+
+        <div class="modal-footer">
+           
+          <button type="submit" class="btn btn-success w-100">Save</button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+</div>
+
+
+
+<!--modal ends here-->
+
+
+<!-- modal script -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    const title = document.getElementById("modalTitle");
+    const rest_id = document.getElementById("rest_id");
+    const name = document.getElementById("out_name");
+    const code = document.getElementById("out_code");
+    const address = document.getElementById("out_address");
+    const phone = document.getElementById("out_phone");
+    const email = document.getElementById("out_email");
+    const timezone = document.getElementById("out_timeZone"); // your input id is "out_timeZone"
+
+    document.querySelectorAll(".addTableBtn").forEach(btn => {
+        btn.addEventListener("click", function() {
+            title.innerText = "Add Branch/Outlet";
+            rest_id.value = this.dataset.rest_id;
+            name.value = "";
+            code.value = "";
+            address.value = "";
+            phone.value = "";
+            email.value = "";
+            timezone.value = "";
+        });
+    });
+
+});
+
+
+</script>
+
+<!-- modal scripts endsd-->
+
+{% endblock %}

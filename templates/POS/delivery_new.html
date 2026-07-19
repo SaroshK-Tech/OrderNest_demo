@@ -1,0 +1,11 @@
+{% extends "pos/base_pos.html" %}
+{% block pos_content %}
+
+<h4>New Delivery Order</h4>
+
+<form method="post">
+  {% csrf_token %}
+  <button class="btn btn-success">Create Order</button>
+</form>
+
+{% endblock %}

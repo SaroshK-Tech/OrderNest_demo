@@ -1,0 +1,269 @@
+{% load static %}
+{% load subscription_tags %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+    <title>OrderNest-Kitchen</title>
+    <link rel="icon" type="image/x-icon" href="{% static 'img/ordernest.ico' %}">
+    <!-- COMMON -->
+    <!-- Bootstrap -->
+    <link href="{% static 'css/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'css/dashboard.css' %}" rel="stylesheet">
+    <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'js/jquery.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'css/tailwind347.css' %}">
+    <script src="{% static 'js/tailwind-4.js' %}"></script>
+
+    <!-- Google Material Symbols -->
+    <link href="{% static 'css/font-symbol.css' %}" rel="stylesheet" />
+    <script src="{% static 'js/chart.umd.js' %}"></script>
+    <style>
+        body {
+            overflow: hidden;
+        }
+
+        .sidebar {
+            height: 100vh;
+            overflow-y: auto;
+        }
+        .sidebar .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #212529;
+        }
+
+        .sidebar .nav-link:hover {
+            background-color: #f1f3f5;
+            font-weight: 600;
+            border-radius: 6px;
+        }
+
+        .sidebar .nav-link.active {
+            background-color: #F49E1E;
+            font-weight: 700;
+            border-radius: 6px;
+        }
+
+        .material-symbols-outlined {
+            font-size: 22px;
+            vertical-align: middle;
+        }
+
+        .content-area {
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .alert-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .alert-container .alert {
+            min-width: 280px;
+            max-width: 380px;
+        }
+
+    </style>
+
+    <!-- POS -->
+    <style>
+        .product-card:hover {
+            transform: scale(1.03);
+            transition: 0.2s;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+
+    <div class="container-fluid" >
+        
+
+    <div class="row">
+
+        <!-- ================= SIDEBAR ================= -->
+        <div class="col-auto bg-white border-end vh-100 p-3 d-flex flex-column sidebar">
+
+            <!-- Brand -->
+            <a href="/" class="text-center mb-3 text-decoration-none">
+                <img src="{% static 'img/ordernest-brand.png' %}" width="200px" class="img-fluid" alt="OrderNest">
+                <span class="fs-3" style="color:black;font-weight: bolder;"></span>
+            </a>
+
+            <hr>
+
+            <!-- Menu -->
+            <ul class="nav nav-pills flex-column gap-1 flex-grow-1">
+
+                <li class="nav-item">
+                    <a href="{% url 'accounts:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                        <span class="material-symbols-outlined">dashboard</span>
+                        Dashboard
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{% url 'POS:pos_entry' %}" class="nav-link">
+                        <span class="material-symbols-outlined">point_of_sale</span>
+                        Point of Sale
+                    </a>
+                </li>
+              
+                <li class="nav-item">
+                    <a href="{% url 'menu:category_list' %}" class="nav-link">
+                        <span class="material-symbols-outlined">stacks</span>
+                        Category
+                    </a>
+                </li>
+                
+                <li class="nav-item">
+                    <a href="{% url 'menu:item_list' %}" class="nav-link">
+                        <span class="material-symbols-outlined">Fastfood</span>
+                        Products
+                    </a>
+                </li>
+             
+                <li class="nav-item">
+                    <a href="" class="nav-link">
+                        <span class="material-symbols-outlined">receipt</span>
+                        orders
+                    </a>
+                </li>
+
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="inventoryDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="material-symbols-outlined">inventory_2</span>
+                        Inventory
+                    </a>
+                    <ul class="dropdown-menu" aria-labelledby="inventoryDropdown">
+                        <li>
+                            <a class="dropdown-item" href="{% url 'inventory:ingredient_list' %}">
+                                Ingredients
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{% url 'inventory:transaction_list' %}">
+                                Transactions
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="{% url 'inventory:transaction_list' %}">
+                                Stock 
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{% url 'accounts:user_list' %}" class="nav-link {% if '/users/' in request.path %}active{% endif %}">
+                        <span class="material-symbols-outlined">groups</span>
+                        Users
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="" class="nav-link">
+                        <span class="material-symbols-outlined">receipt_long</span>
+                        Sales
+                    </a>
+                </li>
+                {% if request.user|feature_enabled:"finance_module" %}
+                <li class="nav-item">
+                    <a href="" class="nav-link">
+                        <span class="material-symbols-outlined">account_balance</span>
+                        Finance
+                    </a>
+                </li>
+                {% endif %}
+               
+
+            </ul>
+
+            <hr>
+
+            <!-- User (BOTTOM FIXED) -->
+            <div class="dropdown mt-auto">
+                <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle text-dark"
+                   data-bs-toggle="dropdown">
+                   {% if request.user.profile_picture %}
+                    <img src="data:image/png;base64,{{ request.user.profile_picture }}" class="rounded-circle border-1" alt="{{ user.full_name }}" width="30px" height="30px">
+                    {% else %}
+                        <img src="{% static 'img/default_profile.png' %}" class="rounded-circle border-1 m-1" alt="No profile picture" width="30px" height="30px">
+                    {% endif %}
+                    
+                    <strong class="px-2">{{ request.user.username }}</strong>
+                </a>
+
+                <ul class="dropdown-menu text-small shadow">
+                    <li>
+                        <a class="dropdown-item" href="{% url 'accounts:profile' %}">Profile</a>
+                    </li>
+                    {% if user.is_authenticated and user.is_superuser %}
+                    <li>
+                        <a class="dropdown-item" href="{% url 'restaurant:restaurant' %}">Businesses</a>
+                        <a class="dropdown-item" href="{% url 'subscriptions:subscriptions' %}">Subscriptions</a>
+                        <a class="dropdown-item" href="{% url 'subscriptions:assign_subs' %}">Subscriptions Assignment</a>
+                        <a class="dropdown-item" href="{% url 'admin:index' %}">ADMIN PANEL</a>
+                    </li>
+                    {% endif %}
+                    {% if user.is_authenticated and user.role == 'OWNER' %}
+                    <li>
+                        
+                        <a class="dropdown-item" href="{% url 'restaurant:rest_my' user.restaurant.id %}">Business Settings</a>
+                       
+                    </li>
+                    {% endif %}
+                    {% if user.is_authenticated and user.role == 'ADMIN' or user.role == 'MANAGER' and user.is_authenticated %}
+
+                    <li>
+                        
+                        <a class="dropdown-item" href="{% url 'outlets:outlet' user.outlets.id %}">Outlet Settings</a>
+                       
+                    </li>
+                    {% endif %}
+
+                    <li>
+                        <a class="dropdown-item" href="{% url 'accounts:logout' %}">Sign out</a>
+                    </li>
+                    
+                </ul>
+            </div>
+
+        </div>
+        <!-- ================= END SIDEBAR ================= -->
+
+
+        <!-- ================= MAIN CONTENT ================= -->
+        
+        <div class="col content-area">
+            <div class="alert-container">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            </div>
+            {% block content %}{% endblock %}
+        </div>
+       
+        <!-- ================= END MAIN CONTENT ================= -->
+
+    </div>
+</div>
+
+
+
+
+</body>
+</html>

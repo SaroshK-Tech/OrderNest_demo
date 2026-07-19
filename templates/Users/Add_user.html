@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<h2>Add New User</h2>
+<a class="btn btn-danger" href="{% url 'accounts:user_list' %}" style="position:fixed; right:10px; top:5px;"> Cancel</a>
+
+<form method="POST" action="{% url 'accounts:user_create' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+
+    <!-- Profile Picture Display -->
+    <div class="text-center d-flex justify-content-center">
+        <img id="profile_preview" 
+             src="{% static 'img/default_profile.png' %}" 
+             alt="Profile Picture" 
+             class="rounded-circle img-thumbnail" 
+             style="width: 100px; height: 100px; object-fit: cover;">
+    </div>
+
+    <!-- File input for profile -->
+    <div class="text-center">
+        <input class="form-control w-50 mx-auto" 
+               type="file" 
+               id="profile_picture" 
+               name="profile_picture" 
+               accept="image/*" 
+               onchange="previewProfile(event)">
+    </div>
+
+    <!-- Two Columns Form -->
+    <div class="row g-3">
+        <!-- Left Column -->
+        <div class="col-md-6">
+            <div class="mb-1">
+                <label for="username" class="form-label">Username</label>
+                <input type="text" class="form-control" id="username" name="username" placeholder="Enter username" required>
+            </div>
+
+            <div class="mb-1">
+                <label for="email" class="form-label">Email-ID</label>
+                <input type="text" class="form-control" id="email" name="email" placeholder="Enter email-id" required>
+            </div>
+            
+
+            <div class="mb-1">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" class="form-control" id="password" name="password" placeholder="Enter password" required>
+            </div>
+            <div class="mb-1">
+                <label for="confirm_password" class="form-label">Confirm Password</label>
+                <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder="Confirm password" required>
+            </div>
+                      
+
+            
+        </div>
+
+        <!-- Right Column -->
+        <div class="col-md-6">
+            <div class="mb-1">
+                <label for="full_name" class="form-label">Full Name</label>
+                <input type="text" class="form-control" id="full_name" name="full_name" placeholder="Enter full name" required>
+            </div>
+            <div class="mb-1">
+                <label for="phone" class="form-label">Phone Number</label>
+                <input type="text" class="form-control" id="phone" name="phone" placeholder="Enter phone number">
+            </div>
+            
+
+            <div class="mb-1">
+                <label for="outlet" class="form-label">Outlet</label>
+                <select class="form-select" id="outlet" name="outlet">
+                    <option value="None">-- Select Outlet --</option>
+                    {% for outlet in outlets %}
+                        <option value="{{ outlet.id }}">{{ outlet.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+              <div class="mb-1">
+                <label for="role" class="form-label">Role</label>
+                <select class="form-select" id="role" name="role" required>
+                    <option value="ACCOUNTANT">Accountant</option>
+                    <option value="ADMIN">Admin</option>
+                    <option value="MANAGER">Manager</option>
+                    <option value="CASHIER">Cashier</option>
+                    <option value="WAITER">Waiter</option>
+                    <option value="KITCHEN">Kitchen Staff</option>
+                    <option value="FINANCE_OFFICER">Finance Officer</option>
+                </select>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Submit Button -->
+    <div class="mt-1 text-center">
+        <button type="submit" class="btn btn-primary btn-lg">Add User</button>
+    </div>
+</form>
+
+<script>
+function previewProfile(event) {
+    const reader = new FileReader();
+    reader.onload = function() {
+        const output = document.getElementById('profile_preview');
+        output.src = reader.result;
+    };
+    if(event.target.files[0]){
+        reader.readAsDataURL(event.target.files[0]);
+    }
+}
+
+// Password match validation
+document.addEventListener("DOMContentLoaded", function() {
+    const password = document.getElementById("password");
+    const confirm = document.getElementById("confirm_password");
+    const submitBtn = document.querySelector("button[type='submit']");
+
+    function validatePassword() {
+        const messageId = "passwordMessage";
+        let msg = document.getElementById(messageId);
+
+        if(!msg) {
+            msg = document.createElement("div");
+            msg.id = messageId;
+            msg.style.fontSize = "0.9rem";
+            msg.style.marginTop = "0.25rem";
+            confirm.parentNode.appendChild(msg);
+        }
+
+        if (confirm.value === "") {
+            msg.textContent = "";
+            submitBtn.disabled = false;
+            return;
+        }
+
+        if (password.value !== confirm.value) {
+            msg.textContent = "Passwords do not match!";
+            msg.style.color = "red";
+            submitBtn.disabled = true;
+        } else {
+            msg.textContent = "Passwords match.";
+            msg.style.color = "green";
+            submitBtn.disabled = false;
+        }
+    }
+
+    password.addEventListener("input", validatePassword);
+    confirm.addEventListener("input", validatePassword);
+});
+</script>
+
+{% endblock %}
